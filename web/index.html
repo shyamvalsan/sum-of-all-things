@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Sum of Our Pieces — Dual-Perspective Anamorphic Studio</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: rgba(20, 23, 29, 0.94);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef1f6;
+      --muted: #98a2b3;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --blue: #38bdf8;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .sidebar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      bottom: 12px;
+      width: 340px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      transition: transform 0.25s ease;
+    }
+    .sidebar.collapsed { transform: translateX(-356px); }
+    .toggle-sidebar-btn {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 25;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      display: none;
+    }
+    .sidebar.collapsed + .toggle-sidebar-btn { display: block; }
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sidebar-header h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .sidebar-header p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .icon-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .sidebar-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .upload-card {
+      border: 1px dashed rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      background: rgba(0,0,0,0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .upload-card label.file-drop {
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .upload-card img {
+      width: 100%;
+      height: 82px;
+      object-fit: contain;
+      background: #090a0d;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .upload-card span.lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .upload-card input[type="file"] { display: none; }
+    .mini-ctrl {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      gap: 4px;
+    }
+    .mini-ctrl input[type="range"] { width: 62px; }
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .control-label span.val {
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: #111;
+      width: 100%;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      padding: 8px 10px;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.14); }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .stat-box {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+    .stat-box .k { font-size: 10px; color: var(--muted); }
+    .stat-box .v { font-size: 14px; font-weight: 700; margin-top: 2px; color: var(--green); }
+    .shopping-list {
+      max-height: 145px;
+      overflow-y: auto;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 6px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 4px;
+    }
+    .shop-item span.cnt { color: var(--blue); font-weight: 700; }
+    .camera-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 15;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 35px rgba(0,0,0,0.45);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .cam-btn {
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cam-btn:hover { background: rgba(255,255,255,0.16); }
+    .cam-btn.active {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+    .divider { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+    .status-toast {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      z-index: 30;
+      max-width: 340px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #161920;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 1020px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .modal-grid img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .modal-grid p { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div>
+        <h1>The Sum of Our Pieces</h1>
+        <p>Dual-Perspective Anamorphic Studio (90°)</p>
+      </div>
+      <button class="icon-btn" id="btnCollapse" title="Hide panel">✕</button>
+    </div>
+
+    <div class="sidebar-body">
+      <!-- Target Images -->
+      <div class="section">
+        <div class="section-title">
+          <span>1. Target Images (Upload Any PNG/JPG)</span>
+          <button class="icon-btn" id="btnResetImages" style="font-size:10px;">Reset Sample</button>
+        </div>
+        <div class="upload-grid">
+          <div class="upload-card">
+            <label class="file-drop">
+              <span class="lbl">View A (Front)</span>
+              <img id="previewA" src="/assets/silhouettes/view_a.png" alt="View A" />
+              <span style="font-size:10px;color:var(--blue);">Click to upload</span>
+              <input type="file" id="fileA" accept="image/*" />
+            </label>
+            <div class="mini-ctrl">
+              <span>Thresh</span>
+              <input type="range" id="threshA" min="10" max="245" value="128" />
+            </div>
+            <label class="mini-ctrl" style="cursor:pointer;">
+              <span>Invert A</span>
+              <input type="checkbox" id="invertA" />
+            </label>
+          </div>
+
+          <div class="upload-card">
+            <label class="file-drop">
+              <span class="lbl">View B (90° Side)</span>
+              <img id="previewB" src="/assets/silhouettes/view_b.png" alt="View B" />
+              <span style="font-size:10px;color:var(--blue);">Click to upload</span>
+              <input type="file" id="fileB" accept="image/*" />
+            </label>
+            <div class="mini-ctrl">
+              <span>Thresh</span>
+              <input type="range" id="threshB" min="10" max="245" value="128" />
+            </div>
+            <label class="mini-ctrl" style="cursor:pointer;">
+              <span>Invert B</span>
+              <input type="checkbox" id="invertB" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Solver Parameters -->
+      <div class="section">
+        <div class="section-title"><span>2. Flea-Market Layout Parameters</span></div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Number of Objects</span>
+            <span class="val" id="valCount">300</span>
+          </div>
+          <input type="range" id="inCount" min="50" max="1000" step="10" value="300" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Min Clearance</span>
+            <span class="val" id="valClearance">0.24 m</span>
+          </div>
+          <input type="range" id="inClearance" min="0.12" max="0.45" step="0.01" value="0.24" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Sculpture Footprint</span>
+            <span class="val" id="valSize">4.6 m</span>
+          </div>
+          <input type="range" id="inSize" min="2.8" max="5.2" step="0.1" value="4.6" />
+        </div>
+
+        <label class="checkbox-row">
+          <span>Clear Central Walkway (1.2m × 2.1m)</span>
+          <input type="checkbox" id="inWalkway" checked />
+        </label>
+
+        <button class="btn btn-primary" id="btnSolve">Solve &amp; Arrange 3D Layout</button>
+      </div>
+
+      <!-- Live Stats -->
+      <div class="section">
+        <div class="section-title"><span>3. Illusion Metrics</span></div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="k">Objects Placed</div><div class="v" id="statPlaced">—</div></div>
+          <div class="stat-box"><div class="k">Solve Time</div><div class="v" id="statTime">—</div></div>
+          <div class="stat-box"><div class="k">View A Coverage</div><div class="v" id="statCovA">—</div></div>
+          <div class="stat-box"><div class="k">View B Coverage</div><div class="v" id="statCovB">—</div></div>
+        </div>
+      </div>
+
+      <!-- Shopping List -->
+      <div class="section">
+        <div class="section-title"><span>4. Flea-Market Sourcing List (CC0)</span></div>
+        <div class="shopping-list" id="shoppingList">Loading...</div>
+      </div>
+
+      <!-- Exports & Cycles -->
+      <div class="section">
+        <div class="section-title"><span>5. Fabrication &amp; Photorealism</span></div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="btnCSV">⬇ Rigging CSV</button>
+          <button class="btn btn-secondary" id="btnViewRenders">🖼 Cycles Stills</button>
+        </div>
+        <button class="btn btn-secondary" id="btnRenderCycles" style="width:100%;">
+          ⚡ Render Blender Cycles Stills
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <button class="toggle-sidebar-btn" id="btnExpand">☰ Controls</button>
+
+  <div class="status-toast" id="statusToast">Loading 3D studio &amp; CC0 flea-market models...</div>
+
+  <div class="camera-bar">
+    <button class="cam-btn active" data-cam="view_a">Front View (A)</button>
+    <button class="cam-btn" data-cam="view_b">Side View (B · 90°)</button>
+    <button class="cam-btn" data-cam="walkthrough">Walkthrough</button>
+    <button class="cam-btn" data-cam="overview">3/4 Overview</button>
+    <div class="divider"></div>
+    <button class="cam-btn active" id="btnToggleCables">Cables</button>
+    <button class="cam-btn" id="btnToggleWalkway">Walkway</button>
+    <button class="cam-btn active" id="btnToggleRoom">Gallery</button>
+  </div>
+
+  <!-- Cycles Stills Modal -->
+  <div class="modal-backdrop" id="rendersModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:16px;">Blender Cycles CPU Photorealistic Stills</h2>
+        <button class="icon-btn" id="btnCloseModal">✕ Close</button>
+      </div>
+      <div class="modal-grid" id="rendersGrid"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // Convert Z-up layout coordinates [X, Y, Z] -> Three.js Y-up [X, Z, -Y]
+    const toThree = (p) => new THREE.Vector3(p[0], p[2], -p[1]);
+
+    const container = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x181b21);
+    scene.fog = new THREE.Fog(0x181b21, 18, 42);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(0, 1.65, 7.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+
+    // Gallery lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const hemi = new THREE.HemisphereLight(0xf6f8ff, 0x3b352d, 0.75);
+    scene.add(hemi);
+
+    const key1 = new THREE.DirectionalLight(0xfff4e0, 1.6);
+    key1.position.set(4, 7, 5);
+    scene.add(key1);
+
+    const key2 = new THREE.DirectionalLight(0xe4eeff, 1.0);
+    key2.position.set(-5, 6, -4);
+    scene.add(key2);
+
+    // Scene groups
+    const roomGroup = new THREE.Group();
+    const walkwayGroup = new THREE.Group();
+    const objectsGroup = new THREE.Group();
+    const cablesGroup = new THREE.Group();
+    scene.add(roomGroup, walkwayGroup, objectsGroup, cablesGroup);
+    walkwayGroup.visible = false;
+
+    function buildGalleryRoom(gallery) {
+      roomGroup.clear();
+      const L = gallery?.length_m || 16.0;
+      const W = gallery?.width_m || 6.0;
+      const H = gallery?.height_m || 5.5;
+
+      // Floor
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(W + 14, L + 6),
+        new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.75 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      roomGroup.add(floor);
+
+      const grid = new THREE.GridHelper(18, 36, 0x444b57, 0x2c313a);
+      grid.position.y = 0.005;
+      roomGroup.add(grid);
+
+      // Subtle back & left gallery walls (leaving +Z and +X open for Cameras A & B)
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: 0xd6d4ce,
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+      });
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(W + 14, H), wallMat);
+      backWall.position.set(0, H / 2, -L / 2);
+      roomGroup.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(L + 6, H), wallMat);
+      leftWall.rotation.y = Math.PI / 2;
+      leftWall.position.set(-W / 2 - 2.0, H / 2, 0);
+      roomGroup.add(leftWall);
+
+      // Ceiling steel truss at Y = H
+      const trussMat = new THREE.MeshStandardMaterial({ color: 0x20242b, metalness: 0.75, roughness: 0.35 });
+      for (const x of [-2.5, -1.25, 0, 1.25, 2.5]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 6.2), trussMat);
+        beam.position.set(x, H + 0.04, 0);
+        roomGroup.add(beam);
+      }
+      for (const z of [-3.0, -1.5, 0, 1.5, 3.0]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 0.06), trussMat);
+        beam.position.set(0, H + 0.04, z);
+        roomGroup.add(beam);
+      }
+
+      // Walkway visual guide
+      walkwayGroup.clear();
+      const walkGeo = new THREE.BoxGeometry(1.2, 2.1, L);
+      const walkMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.14,
+        wireframe: false,
+      });
+      const walkBox = new THREE.Mesh(walkGeo, walkMat);
+      walkBox.position.set(0, 1.05, 0);
+      walkwayGroup.add(walkBox);
+    }
+
+    // GLTF asset cache
+    const gltfLoader = new GLTFLoader();
+    const modelCache = new Map();
+
+    async function loadModelTemplate(relpath) {
+      if (!relpath) return null;
+      if (modelCache.has(relpath)) return modelCache.get(relpath);
+
+      const promise = new Promise((resolve) => {
+        gltfLoader.load(
+          `/assets/models/${relpath}`,
+          (gltf) => {
+            const root = gltf.scene;
+            // Center the model around its bounding box center
+            const box = new THREE.Box3().setFromObject(root);
+            const center = box.getCenter(new THREE.Vector3());
+            root.position.sub(center);
+            const wrapper = new THREE.Group();
+            wrapper.add(root);
+            resolve(wrapper);
+          },
+          undefined,
+          () => resolve(null)
+        );
+      });
+      modelCache.set(relpath, promise);
+      return promise;
+    }
+
+    let currentLayout = null;
+    let activeCamKey = 'view_a';
+
+    // Camera tween state
+    let tween = null;
+    function tweenCamera(targetPos, targetLook, targetFov, durationMs = 750) {
+      tween = {
+        startPos: camera.position.clone(),
+        endPos: targetPos.clone(),
+        startLook: controls.target.clone(),
+        endLook: targetLook.clone(),
+        startFov: camera.fov,
+        endFov: targetFov,
+        t0: performance.now(),
+        dur: durationMs,
+      };
+    }
+
+    function snapToCamera(key, instant = false) {
+      if (!currentLayout) return;
+      activeCamKey = key;
+      document.querySelectorAll('.cam-btn[data-cam]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cam === key);
+      });
+
+      let pos, look, fov;
+      if (key === 'overview') {
+        pos = new THREE.Vector3(6.2, 4.2, 6.2);
+        look = new THREE.Vector3(0, 2.5, 0);
+        fov = 48;
+      } else {
+        const cfg = currentLayout.cameras[key];
+        if (!cfg) return;
+        pos = toThree(cfg.pos);
+        look = toThree(cfg.target);
+        fov = cfg.fov_deg || 42;
+      }
+
+      if (instant) {
+        camera.position.copy(pos);
+        controls.target.copy(look);
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+        controls.update();
+        tween = null;
+      } else {
+        tweenCamera(pos, look, fov);
+      }
+    }
+
+    const toast = document.getElementById('statusToast');
+    function setStatus(msg, timeoutMs = 0) {
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      if (timeoutMs > 0) {
+        setTimeout(() => {
+          if (toast.textContent === msg) toast.style.display = 'none';
+        }, timeoutMs);
+      }
+    }
+
+    async function renderLayout(layout, keepCamera = false) {
+      currentLayout = layout;
+      buildGalleryRoom(layout.gallery);
+
+      // Update metrics
+      const m = layout.meta;
+      document.getElementById('statPlaced').textContent = `${m.placed_objects}`;
+      document.getElementById('statTime').textContent = `${m.solve_time_s}s`;
+      document.getElementById('statCovA').textContent = `${m.coverage_a_pct}%`;
+      document.getElementById('statCovB').textContent = `${m.coverage_b_pct}%`;
+
+      // Update flea-market shopping list
+      const shopEl = document.getElementById('shoppingList');
+      const nameMap = {};
+      for (const o of layout.objects) nameMap[o.asset_id] = o.asset_name;
+      const entries = Object.entries(layout.asset_summary || {});
+      shopEl.innerHTML = entries
+        .map(([id, cnt]) => `<div class="shop-item"><span>${nameMap[id] || id}</span><span class="cnt">×${cnt}</span></div>`)
+        .join('');
+
+      // Preload all unique CC0 flea-market glTF models in parallel
+      const uniquePaths = [...new Set(layout.objects.map((o) => o.gltf_relpath).filter(Boolean))];
+      setStatus(`Loading ${uniquePaths.length} CC0 flea-market 3D models...`);
+      await Promise.all(uniquePaths.map(loadModelTemplate));
+
+      objectsGroup.clear();
+      cablesGroup.clear();
+
+      const ceilingY = layout.gallery?.height_m || 5.5;
+      const cablePositions = [];
+      const fallbackGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+      const fallbackMat = new THREE.MeshStandardMaterial({ color: 0xb08968, roughness: 0.6 });
+
+      for (const obj of layout.objects) {
+        const tmpl = obj.gltf_relpath ? await modelCache.get(obj.gltf_relpath) : null;
+        const inst = tmpl ? tmpl.clone(true) : new THREE.Mesh(fallbackGeo, fallbackMat);
+        const p = toThree(obj.position);
+        inst.position.copy(p);
+        inst.scale.setScalar(obj.scale);
+        inst.rotation.set(
+          THREE.MathUtils.degToRad(obj.rotation_deg[0]),
+          THREE.MathUtils.degToRad(obj.rotation_deg[2]),
+          THREE.MathUtils.degToRad(obj.rotation_deg[1])
+        );
+        objectsGroup.add(inst);
+
+        const y0 = Math.min(ceilingY - 0.02, p.y + (obj.top_offset_m || 0.1));
+        cablePositions.push(p.x, y0, p.z, p.x, ceilingY, p.z);
+      }
+
+      const cableGeo = new THREE.BufferGeometry();
+      cableGeo.setAttribute('position', new THREE.Float32BufferAttribute(cablePositions, 3));
+      const cableMat = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.28 });
+      cablesGroup.add(new THREE.LineSegments(cableGeo, cableMat));
+
+      if (!keepCamera) {
+        snapToCamera(activeCamKey, true);
+      }
+      setStatus(`Ready — ${m.placed_objects} flea-market objects arranged (View A: ${m.coverage_a_pct}%, View B: ${m.coverage_b_pct}%)`, 3500);
+    }
+
+    // UI event bindings
+    const fileA = document.getElementById('fileA');
+    const fileB = document.getElementById('fileB');
+    const previewA = document.getElementById('previewA');
+    const previewB = document.getElementById('previewB');
+
+    fileA.addEventListener('change', () => {
+      if (fileA.files[0]) previewA.src = URL.createObjectURL(fileA.files[0]);
+    });
+    fileB.addEventListener('change', () => {
+      if (fileB.files[0]) previewB.src = URL.createObjectURL(fileB.files[0]);
+    });
+
+    const inCount = document.getElementById('inCount');
+    const inClearance = document.getElementById('inClearance');
+    const inSize = document.getElementById('inSize');
+    inCount.addEventListener('input', () => (document.getElementById('valCount').textContent = inCount.value));
+    inClearance.addEventListener('input', () => (document.getElementById('valClearance').textContent = `${inClearance.value} m`));
+    inSize.addEventListener('input', () => (document.getElementById('valSize').textContent = `${inSize.value} m`));
+
+    async function runSolve(resetImages = false) {
+      const btn = document.getElementById('btnSolve');
+      btn.disabled = true;
+      setStatus('Solving 3D dual-perspective layout...');
+      try {
+        const fd = new FormData();
+        if (resetImages) {
+          fd.append('reset_images', 'true');
+          fileA.value = '';
+          fileB.value = '';
+          previewA.src = '/assets/silhouettes/view_a.png';
+          previewB.src = '/assets/silhouettes/view_b.png';
+        } else {
+          if (fileA.files[0]) fd.append('image_a', fileA.files[0]);
+          if (fileB.files[0]) fd.append('image_b', fileB.files[0]);
+        }
+        fd.append('count', inCount.value);
+        fd.append('clearance', inClearance.value);
+        fd.append('sculpture_size', inSize.value);
+        fd.append('walkway_enabled', document.getElementById('inWalkway').checked ? 'true' : 'false');
+        fd.append('threshold_a', document.getElementById('threshA').value);
+        fd.append('threshold_b', document.getElementById('threshB').value);
+        fd.append('invert_a', document.getElementById('invertA').checked ? 'true' : 'false');
+        fd.append('invert_b', document.getElementById('invertB').checked ? 'true' : 'false');
+
+        const resp = await fetch('/api/solve', { method: 'POST', body: fd });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+          throw new Error(err.detail || 'Solve failed');
+        }
+        const layout = await resp.json();
+        await renderLayout(layout, true);
+      } catch (err) {
+        setStatus(`Error: ${err.message}`, 6000);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('btnSolve').addEventListener('click', () => runSolve(false));
+    document.getElementById('btnResetImages').addEventListener('click', () => runSolve(true));
+
+    document.getElementById('btnCSV').addEventListener('click', () => {
+      window.location.href = '/api/rigging.csv';
+    });
+
+    // Cycles stills modal & render trigger
+    const modal = document.getElementById('rendersModal');
+    const rendersGrid = document.getElementById('rendersGrid');
+
+    async function showRendersModal() {
+      const st = await (await fetch('/api/status')).json();
+      const r = st.renders || {};
+      const keys = [
+        ['view_a', 'Front View (A)'],
+        ['view_b', 'Side View (B · 90°)'],
+        ['walkthrough', 'Interior Walkthrough'],
+      ];
+      const available = keys.filter(([k]) => r[k]);
+      if (available.length === 0) {
+        rendersGrid.innerHTML = `<p>No Cycles stills rendered yet. Click <b>Render Blender Cycles Stills</b> (or run <code>./scripts/render_local.sh</code> on your laptop).</p>`;
+      } else {
+        rendersGrid.innerHTML = available
+          .map(([k, title]) => `<div><p>${title}</p><img src="${r[k]}" alt="${title}" /></div>`)
+          .join('');
+      }
+      modal.classList.add('open');
+    }
+
+    document.getElementById('btnViewRenders').addEventListener('click', showRendersModal);
+    document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+    document.getElementById('btnRenderCycles').addEventListener('click', async () => {
+      const btn = document.getElementById('btnRenderCycles');
+      btn.disabled = true;
+      setStatus('Rendering photorealistic Cycles CPU stills (takes ~30–60s)...');
+      try {
+        const fd = new FormData();
+        fd.append('samples', '48');
+        fd.append('res', '768');
+        const resp = await fetch('/api/render', { method: 'POST', body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Render unavailable on this host');
+        setStatus('Cycles CPU stills rendered!', 3000);
+        await showRendersModal();
+      } catch (err) {
+        setStatus(err.message, 8000);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Camera bar & toggles
+    document.querySelectorAll('.cam-btn[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => snapToCamera(btn.dataset.cam));
+    });
+    document.getElementById('btnToggleCables').addEventListener('click', (e) => {
+      cablesGroup.visible = !cablesGroup.visible;
+      e.target.classList.toggle('active', cablesGroup.visible);
+    });
+    document.getElementById('btnToggleWalkway').addEventListener('click', (e) => {
+      walkwayGroup.visible = !walkwayGroup.visible;
+      e.target.classList.toggle('active', walkwayGroup.visible);
+    });
+    document.getElementById('btnToggleRoom').addEventListener('click', (e) => {
+      roomGroup.visible = !roomGroup.visible;
+      e.target.classList.toggle('active', roomGroup.visible);
+    });
+
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('btnCollapse').addEventListener('click', () => sidebar.classList.add('collapsed'));
+    document.getElementById('btnExpand').addEventListener('click', () => sidebar.classList.remove('collapsed'));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Animation loop
+    function animate() {
+      requestAnimationFrame(animate);
+      if (tween) {
+        const u = Math.min(1, (performance.now() - tween.t0) / tween.dur);
+        const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        camera.position.lerpVectors(tween.startPos, tween.endPos, ease);
+        controls.target.lerpVectors(tween.startLook, tween.endLook, ease);
+        camera.fov = tween.startFov + (tween.endFov - tween.startFov) * ease;
+        camera.updateProjectionMatrix();
+        if (u >= 1) tween = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Initial boot
+    (async () => {
+      try {
+        const st = await (await fetch('/api/status')).json();
+        if (!st.blender_available) {
+          document.getElementById('btnRenderCycles').title = 'Run ./scripts/render_local.sh on your laptop for Cycles stills';
+        }
+        const layout = await (await fetch('/api/layout')).json();
+        await renderLayout(layout, false);
+      } catch (err) {
+        setStatus(`Failed to load initial layout: ${err.message}`);
+      }
+    })();
+  </script>
+</body>
+</html>

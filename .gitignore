@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+assets/models/
+assets/silhouettes/uploaded_*
+output/
+.DS_Store
