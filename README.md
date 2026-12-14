@@ -3,6 +3,14 @@
 **Interactive Dual-Perspective Suspended Anamorphic Installation Studio** — a digital twin and physical fabrication pipeline for designing suspended 3D sculptures made from everyday flea-market objects.
 
 <p align="center">
+  <strong><a href="https://shyamvalsan.github.io/sum-of-all-things/">Launch Interactive 3D Demo ↗</a></strong>
+  &nbsp;·&nbsp;
+  <a href="#quick-start">Quick Start</a>
+  &nbsp;·&nbsp;
+  <a href="#two-perspectives-one-sculpture">Gallery</a>
+</p>
+
+<p align="center">
   <img src="docs/media/orbit-90.gif" alt="90-degree camera orbit revealing a bird from the front and a tree from the side" width="440" />
   <br />
   <em>Same 450 suspended everyday objects: a bird in flight from <strong>0° (Front)</strong>, rotating 90° into a rooted tree from <strong>90° (Side)</strong>.</em>
@@ -66,7 +74,7 @@ Upload any PNG/JPG pair, tune thresholds, object count, collision clearance, or 
 ### 1. Clone and set up Python environment
 
 ```bash
-git clone https://github.com/<owner>/sum-of-all-things.git
+git clone https://github.com/shyamvalsan/sum-of-all-things.git
 cd sum-of-all-things
 
 python3 -m venv .venv
@@ -162,11 +170,14 @@ REMOTE_TARGET="user@host:/path/to/sum-of-all-things" ./scripts/render_local.sh
 
 ```text
 sum-of-all-things/
+├── LICENSE
 ├── README.md
 ├── requirements.txt
 ├── technical_specification.md
 ├── docs/
-│   └── media/                 # README renders, 90° orbit GIF, and studio UI screenshot
+│   ├── index.html             # Zero-install GitHub Pages interactive 3D viewer
+│   ├── demo/scene.glb         # Draco-compressed 450-object 3D demo scene
+│   └── media/                 # README renders, 90° orbit GIF/MP4, social preview, UI shot
 ├── scripts/
 │   ├── 00_fetch_assets.py     # Downloads 23 CC0 Poly Haven flea-market 3D models
 │   ├── 01_solve_layout.py     # Dual-perspective (90°) coverage-guided 3D solver
@@ -183,6 +194,7 @@ sum-of-all-things/
 
 ---
 
-## Asset Licensing
+## Licensing
 
-All 3D everyday object models fetched by `scripts/00_fetch_assets.py` come from [Poly Haven](https://polyhaven.com/models) under the **CC0 1.0 Universal (Public Domain)** license.
+- **Code:** Licensed under the [MIT License](LICENSE).
+- **3D Assets:** All 3D everyday object models fetched by `scripts/00_fetch_assets.py` come from [Poly Haven](https://polyhaven.com/models) under the **CC0 1.0 Universal (Public Domain)** license.

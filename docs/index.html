@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sum of All Things — Interactive 3D Anamorphic Installation</title>
+  <meta name="description" content="450 suspended everyday flea-market objects forming a bird from 0° and a tree from 90°. Interactive WebGL digital twin." />
+  <meta property="og:title" content="Sum of All Things — Interactive 3D Anamorphic Installation" />
+  <meta property="og:description" content="450 suspended everyday objects forming two completely different images at 90°." />
+  <meta property="og:image" content="https://shyamvalsan.github.io/sum-of-all-things/media/social-preview.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #14161a; color: #f1f3f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+    }
+    #canvas-wrap { width: 100%; height: 100%; position: relative; }
+
+    /* Top-left info card */
+    .hud-card {
+      position: fixed; top: 16px; left: 16px; z-index: 10;
+      background: rgba(18, 20, 26, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px;
+      padding: 14px 16px;
+      max-width: 290px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .hud-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: #fff; }
+    .hud-sub { font-size: 12px; color: #9aa3b2; margin-top: 3px; line-height: 1.4; }
+    .sil-row {
+      display: flex; gap: 10px; margin-top: 12px; align-items: center;
+    }
+    .sil-box {
+      flex: 1; background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px; padding: 6px; text-align: center;
+      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .sil-box:hover { border-color: rgba(245, 185, 75, 0.65); background: rgba(255, 255, 255, 0.08); }
+    .sil-box img { width: 52px; height: 52px; border-radius: 6px; display: block; margin: 0 auto 4px; }
+    .sil-label { font-size: 11px; color: #cdd3de; font-weight: 600; }
+    .hud-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 11px; padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+    }
+    .angle-pill {
+      font-variant-numeric: tabular-nums;
+      color: #f5be5a; font-weight: 600;
+    }
+    .gh-link {
+      color: #7cc4fa; text-decoration: none; font-weight: 600;
+    }
+    .gh-link:hover { text-decoration: underline; }
+
+    /* Bottom controls bar */
+    .controls-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 10; display: flex; flex-wrap: nowrap; justify-content: center;
+      gap: 6px; padding: 6px 10px;
+      background: rgba(18, 20, 26, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 13px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+    .btn {
+      background: rgba(255, 255, 255, 0.07);
+      color: #e6eaf0;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .btn.active {
+      background: #f59e0b; color: #111317;
+      border-color: #f59e0b;
+    }
+    .divider { width: 1px; background: rgba(255, 255, 255, 0.14); margin: 2px 3px; }
+
+    /* Loading overlay */
+    #loader {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #14161a; transition: opacity 0.4s ease;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.12);
+      border-top-color: #f59e0b;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader-text { margin-top: 14px; font-size: 13px; color: #adb5bd; }
+
+    @media (max-width: 640px) {
+      .hud-card { max-width: 220px; padding: 10px 12px; }
+      .sil-box img { width: 40px; height: 40px; }
+      .btn { padding: 7px 10px; font-size: 11.5px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-text">Loading 450 suspended flea-market objects (2.3 MB)…</div>
+  </div>
+
+  <div class="hud-card">
+    <div class="hud-title">Sum of All Things</div>
+    <div class="hud-sub">Drag to orbit · Scroll to zoom · Click a view below to snap to each optical axis.</div>
+    <div class="sil-row">
+      <div class="sil-box" id="card-a" title="Snap to Front View (0°)">
+        <img src="./media/silhouette-a.png" alt="Target A: Bird" />
+        <div class="sil-label">0° · Bird</div>
+      </div>
+      <div class="sil-box" id="card-b" title="Snap to Side View (90°)">
+        <img src="./media/silhouette-b.png" alt="Target B: Tree" />
+        <div class="sil-label">90° · Tree</div>
+      </div>
+    </div>
+    <div class="hud-footer">
+      <span class="angle-pill" id="angle-readout">Azimuth: 0°</span>
+      <a class="gh-link" href="https://github.com/shyamvalsan/sum-of-all-things" target="_blank" rel="noopener">GitHub Repo ↗</a>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <button class="btn active" data-view="view_a">Front View (0°)</button>
+    <button class="btn" data-view="view_b">Side View (90°)</button>
+    <button class="btn" data-view="walkthrough">Walkthrough</button>
+    <button class="btn" data-view="overview">3/4 Overview</button>
+    <div class="divider"></div>
+    <button class="btn" id="btn-auto">Auto-Orbit 0°⇄90°</button>
+    <button class="btn active" id="btn-cables">Cables</button>
+    <button class="btn active" id="btn-gallery">Gallery</button>
+  </div>
+
+  <div id="canvas-wrap"></div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+
+    const wrap = document.getElementById("canvas-wrap");
+    const loaderEl = document.getElementById("loader");
+    const loaderText = document.getElementById("loader-text");
+    const angleEl = document.getElementById("angle-readout");
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xc9c9c7);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    wrap.appendChild(renderer.domElement);
+
+    // Gallery lighting matching the Blender setup
+    scene.add(new THREE.AmbientLight(0xf6f6f4, 0.9));
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xb0aea8, 0.65);
+    scene.add(hemi);
+
+    const keyFront = new THREE.DirectionalLight(0xfff5e6, 1.35);
+    keyFront.position.set(2.5, 5.2, 4.5);
+    scene.add(keyFront);
+
+    const keySide = new THREE.DirectionalLight(0xfff7eb, 1.25);
+    keySide.position.set(4.5, 5.2, -2.5);
+    scene.add(keySide);
+
+    const fill = new THREE.DirectionalLight(0xeef4ff, 0.55);
+    fill.position.set(-4.0, 4.0, -4.0);
+    scene.add(fill);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxDistance = 18;
+    controls.minDistance = 1.0;
+
+    // Exact camera presets (Blender Z-up -> glTF Y-up: (x, z, -y)), slight vertical margin for controls bar
+    const PRESETS = {
+      view_a:      { pos: new THREE.Vector3(0.0, 1.65, 7.65), target: new THREE.Vector3(0.0, 2.65, 0.0), fov: 44 },
+      view_b:      { pos: new THREE.Vector3(7.65, 1.65, 0.0), target: new THREE.Vector3(0.0, 2.65, 0.0), fov: 44 },
+      walkthrough: { pos: new THREE.Vector3(0.0, 1.65, 5.0),  target: new THREE.Vector3(0.0, 2.3, -1.5), fov: 55 },
+      overview:    { pos: new THREE.Vector3(6.4, 3.6, 6.4),   target: new THREE.Vector3(0.0, 2.65, 0.0), fov: 45 },
+    };
+
+    camera.position.copy(PRESETS.view_a.pos);
+    controls.target.copy(PRESETS.view_a.target);
+    controls.update();
+
+    let cablesObj = null;
+    const galleryObjs = [];
+
+    const draco = new DRACOLoader();
+    draco.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/libs/draco/");
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(draco);
+
+    gltfLoader.load(
+      "./demo/scene.glb",
+      (gltf) => {
+        gltf.scene.traverse((child) => {
+          if (child.name === "Monofilament_Cables") {
+            cablesObj = child;
+            if (child.material) {
+              child.material.transparent = true;
+              child.material.opacity = 0.45;
+            }
+          } else if (child.name.startsWith("Gallery_")) {
+            galleryObjs.push(child);
+            if (child.material) {
+              child.material.side = THREE.DoubleSide;
+            }
+          }
+        });
+        scene.add(gltf.scene);
+        loaderEl.classList.add("hidden");
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+          loaderText.textContent = `Loading 450 suspended objects… ${pct}%`;
+        }
+      },
+      (err) => {
+        console.error(err);
+        loaderText.textContent = "Failed to load 3D scene. Please refresh.";
+      }
+    );
+
+    // Smooth camera tween
+    let tween = null;
+    let autoOrbit = false;
+    let autoStart = 0;
+
+    function setActiveViewBtn(key) {
+      document.querySelectorAll("[data-view]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === key);
+      });
+    }
+
+    function goToPreset(key) {
+      autoOrbit = false;
+      document.getElementById("btn-auto").classList.remove("active");
+      setActiveViewBtn(key);
+      const p = PRESETS[key];
+      tween = {
+        t0: performance.now(),
+        dur: 950,
+        fromPos: camera.position.clone(),
+        toPos: p.pos.clone(),
+        fromTgt: controls.target.clone(),
+        toTgt: p.target.clone(),
+        fromFov: camera.fov,
+        toFov: p.fov,
+      };
+    }
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => goToPreset(btn.dataset.view));
+    });
+    document.getElementById("card-a").addEventListener("click", () => goToPreset("view_a"));
+    document.getElementById("card-b").addEventListener("click", () => goToPreset("view_b"));
+
+    document.getElementById("btn-auto").addEventListener("click", (e) => {
+      autoOrbit = !autoOrbit;
+      e.currentTarget.classList.toggle("active", autoOrbit);
+      if (autoOrbit) {
+        tween = null;
+        setActiveViewBtn("");
+        autoStart = performance.now();
+        controls.target.copy(PRESETS.view_a.target);
+        camera.fov = 42;
+        camera.updateProjectionMatrix();
+      }
+    });
+
+    controls.addEventListener("start", () => {
+      tween = null;
+      if (autoOrbit) {
+        autoOrbit = false;
+        document.getElementById("btn-auto").classList.remove("active");
+      }
+    });
+
+    document.getElementById("btn-cables").addEventListener("click", (e) => {
+      const on = e.currentTarget.classList.toggle("active");
+      if (cablesObj) cablesObj.visible = on;
+    });
+
+    document.getElementById("btn-gallery").addEventListener("click", (e) => {
+      const on = e.currentTarget.classList.toggle("active");
+      galleryObjs.forEach((o) => (o.visible = on));
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      if (tween) {
+        const u = Math.min(1, (now - tween.t0) / tween.dur);
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        camera.position.lerpVectors(tween.fromPos, tween.toPos, e);
+        controls.target.lerpVectors(tween.fromTgt, tween.toTgt, e);
+        camera.fov = tween.fromFov + (tween.toFov - tween.fromFov) * e;
+        camera.updateProjectionMatrix();
+        if (u >= 1) tween = null;
+      } else if (autoOrbit) {
+        // Smooth 7-second ping-pong between 0° (View A) and 90° (View B) with dwell at endpoints
+        const cycle = ((now - autoStart) / 7000) % 1;
+        const phase = cycle < 0.5 ? cycle * 2 : (1 - cycle) * 2;
+        const eased = 0.5 - 0.5 * Math.cos(Math.PI * phase);
+        const theta = eased * (Math.PI * 0.5); // 0 -> pi/2
+        const r = 7.65;
+        camera.position.set(r * Math.sin(theta), 1.65, r * Math.cos(theta));
+        controls.target.set(0.0, 2.65, 0.0);
+      }
+
+      controls.update();
+
+      // Update live azimuth readout (0° = Front View A, 90° = Side View B)
+      const dx = camera.position.x - controls.target.x;
+      const dz = camera.position.z - controls.target.z;
+      const deg = Math.round(((Math.atan2(dx, dz) * 180) / Math.PI + 360) % 360);
+      const label = deg <= 2 || deg >= 358 ? "0° · Bird" : Math.abs(deg - 90) <= 2 ? "90° · Tree" : `${deg}°`;
+      angleEl.textContent = `Azimuth: ${label}`;
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
