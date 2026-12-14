@@ -2,11 +2,44 @@
 
 **Interactive Dual-Perspective Suspended Anamorphic Installation Studio** — a digital twin and physical fabrication pipeline for designing suspended 3D sculptures made from everyday flea-market objects.
 
+<p align="center">
+  <img src="docs/media/orbit-90.gif" alt="90-degree camera orbit revealing a bird from the front and a tree from the side" width="440" />
+  <br />
+  <em>Same 450 suspended everyday objects: a bird in flight from <strong>0° (Front)</strong>, rotating 90° into a rooted tree from <strong>90° (Side)</strong>.</em>
+</p>
+
 Upload any two 2D images (**View A** and **View B**), choose how many objects to hang (default **300**, configurable from 50 to 1,000+), and the solver arranges real 3D everyday objects in a $16.0\text{m} \times 6.0\text{m} \times 5.5\text{m}$ gallery volume so that:
 
 - From **Front View (A)**, the suspended pieces optically align into **Image A**.
 - From **Side View (B · 90°)**, the exact same pieces align into **Image B**.
 - Walking through the **central corridor**, visitors experience individual, recognizable everyday objects suspended on thin monofilament lines.
+
+---
+
+## Two Perspectives, One Sculpture
+
+| Front View — 0° (Image A) | Side View — 90° (Image B) |
+| :---: | :---: |
+| <img src="docs/media/silhouette-a.png" alt="Target silhouette A: bird in flight" width="150" /> | <img src="docs/media/silhouette-b.png" alt="Target silhouette B: rooted tree" width="150" /> |
+| *Target Input A (Bird)* | *Target Input B (Tree)* |
+| <img src="docs/media/render-view-a.jpg" alt="Blender Cycles render from Front View A showing bird silhouette" width="420" /> | <img src="docs/media/render-view-b.jpg" alt="Blender Cycles render from Side View B showing tree silhouette" width="420" /> |
+| *Cycles Render — Front View (99.5% silhouette coverage)* | *Cycles Render — 90° Side View (96.1% silhouette coverage)* |
+
+### Up Close: Inside the Suspended Cloud
+
+Step off the two vantage axes and the silhouettes dissolve into hundreds of recognizable flea-market finds—copper pots, vintage boomboxes, ceramic vases, alarm clocks, ukuleles, lanterns, oil cans, framed paintings, and hats—each hung from a ceiling steel truss on thin monofilament lines:
+
+<p align="center">
+  <img src="docs/media/render-walkthrough.jpg" alt="Gallery walkthrough perspective looking up into the suspended flea-market objects" width="840" />
+</p>
+
+### Interactive Web Studio
+
+Upload any PNG/JPG pair, tune thresholds, object count, collision clearance, or toggle a clear central visitor walkway (`1.2m × 2.1m`), and inspect the solved 3D sculpture live in the browser before exporting millimeter rigging blueprints:
+
+<p align="center">
+  <img src="docs/media/studio-ui.jpg" alt="Interactive Three.js Web Studio showing target image controls, layout metrics, and live 3D viewport" width="840" />
+</p>
 
 ---
 
@@ -132,6 +165,8 @@ sum-of-all-things/
 ├── README.md
 ├── requirements.txt
 ├── technical_specification.md
+├── docs/
+│   └── media/                 # README renders, 90° orbit GIF, and studio UI screenshot
 ├── scripts/
 │   ├── 00_fetch_assets.py     # Downloads 23 CC0 Poly Haven flea-market 3D models
 │   ├── 01_solve_layout.py     # Dual-perspective (90°) coverage-guided 3D solver
